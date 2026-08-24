@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ramisha Imports - Owner Admin Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f8; margin: 0; padding: 20px; color: #333; }
+        .admin-container { max-width: 900px; margin: 0 auto; }
+        .admin-header { background: #2c3e50; color: white; padding: 20px; border-radius: 8px; text-align: center; margin-bottom: 25px; }
+        .card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 30px; }
+        h2 { color: #2c3e50; margin-top: 0; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; }
+        input[type="text"], input[type="number"], textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        textarea { resize: vertical; height: 80px; }
+        button.submit-btn { background-color: #27ae60; color: white; padding: 12px; border: none; border-radius: 4px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%; }
+        button.submit-btn:hover { background-color: #219653; }
+        .back-link { display: inline-block; margin-bottom: 20px; color: #3498db; text-decoration: none; font-weight: bold; }
+        .back-link:hover { text-decoration: underline; }
+        /* Admin product list preview */
+        .admin-product-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; }
+        .admin-item { background: #fafafa; border: 1px solid #ddd; padding: 10px; border-radius: 6px; display: flex; flex-direction: column; justify-content: space-between; }
+        .admin-item img { width: 100%; height: 120px; object-fit: cover; border-radius: 4px; }
+        .admin-item h4 { margin: 8px 0 4px 0; font-size: 1rem; }
+        .admin-item button { background-color: #e74c3c; color: white; border: none; padding: 6px; border-radius: 4px; cursor: pointer; font-weight: bold; margin-top: 8px; }
+        .admin-item button:hover { background-color: #c0392b; }
+    </style>
+</head>
+<body>
+
+<div class="admin-container">
+    <a href="index.html" class="back-link">← View Public Website</a>
+    
+    <div class="admin-header">
+        <h1>Owner Admin Dashboard</h1>
+        <p>Upload new products or manage existing inventory</p>
+    </div>
+
+    <!-- Upload Form Section -->
+    <div class="card">
+        <h2>Add New Product</h2>
+        <form action="/api/products" method="POST" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="name">Product Name:</label>
+                <input type="text" id="name" name="name" required>
+            </div>
+
+            <div class="form-group">
+                <label for="price">Price (₵):</label>
+                <input type="number" step="0.01" id="price" name="price" required>
+            </div>
+
+            <div class="form-group">
+                <label for="color">Available Colors (e.g., Red, Blue):</label>
+                <input type="text" id="color" name="color" placeholder="Separate with commas">
+            </div>
+
+            <div class="form-group">
+                <label for="size">Available Sizes (e.g., S, M, L or Free Size):</label>
+                <input type="text" id="size" name="size" placeholder="Enter sizes">
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description:</label>
+                <textarea id="description" name="description"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="productImage">Product Image:</label>
+                <input type="file" id="productImage" name="productImage" accept="image/*" required>
+            </div>
+
+            <button type="submit" class="submit-btn">Upload Product</button>
+        </form>
+    </div>
+
+    <!-- Live Inventory Management Section -->
+    <div class="card">
+        <h2>Manage Current Inventory</h2>
+        <div id="admin-product-grid" class="admin-product-list">
+            <!-- Products will load here automatically -->
+        </div>
+    </div>
+</div>
+
+<script>
+    // Automatically load products into the admin dashboard so the owner can delete them
+    document.addEventListener('DOMContentLoaded', () => {
+        loadAdminProducts();
+    });
+
+    async function loadAdminProducts() {
+        try {
+            const response = await fetch('/api/products');
+            const products = await response.json();
+            const grid = document.getElementById('admin-product-grid');
+            grid.innerHTML = '';
+
+            if (products.length === 0) {
+                grid.innerHTML = '<p style="color: #777;">No products in store yet.</p>';
+                return;
+            }
+
+            products.forEach(product => {
+                const item = document.createElement('div');
+                item.className = 'admin-item';
+                item.innerHTML = `
+                    <div>
+                        ${product.image ? `<img src="${product.image}" alt="${product.name}">` : ''}
+                        <h4>${product.name}</h4>
+                        <p style="color: #d9534f; font-weight: bold; margin: 2px 0;">₵${product.price}</p>
+                    </div>
+                    <button onclick="deleteAdminProduct('${product.id}')">Delete</button>
+                `;
+                grid.appendChild(item);
+            });
+        } catch (error) {
+            console.error('Error loading products:', error);
+        }
+    }
+
+    async function deleteAdminProduct(id) {
+        if (!confirm('Are you sure you want to delete this product?')) return;
+
+        try {
+            const response = await fetch(`/api/products/${id}`, { method: 'DELETE' });
+            const result = await response.json();
+            if (result.success) {
+                loadAdminProducts();
+            } else {
+                alert('Failed to delete product.');
+            }
+        } catch (error) {
+            console.error('Error deleting product:', error);
+        }
+    }
+</script>
+
+</body>
+</html>
